@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Respostas 🍔 Missão Lanche</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0c0a09;
+            color: #fafaf9;
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8">
+    <div class="max-w-4xl mx-auto">
+        <header class="flex items-center justify-between pb-6 border-b border-stone-800 mb-8">
+            <div>
+                <span class="font-mono text-xs text-amber-400 font-semibold uppercase tracking-wider">Painel Administrativo</span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">🍔 Respostas do Chamado</h1>
+            </div>
+            <button onclick="carregarRespostas()" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold rounded-xl transition">
+                ↻ Atualizar
+            </button>
+        </header>
+
+        <div id="loading" class="text-stone-400 text-center py-12">Carregando respostas do banco...</div>
+        <div id="vazio" class="hidden text-stone-500 text-center py-12">Nenhuma resposta registrada ainda no banco.</div>
+
+        <div id="lista" class="space-y-4"></div>
+    </div>
+
+    <script>
+        async function carregarRespostas() {
+            const loading = document.getElementById('loading');
+            const vazio = document.getElementById('vazio');
+            const lista = document.getElementById('lista');
+
+            loading.classList.remove('hidden');
+            vazio.classList.add('hidden');
+            lista.innerHTML = '';
+
+            try {
+                const res = await fetch('/api/respostas');
+                if (!res.ok) throw new Error('Falha ao buscar dados');
+                const data = await res.json();
+
+                loading.classList.add('hidden');
+
+                if (!data || data.length === 0) {
+                    vazio.classList.remove('hidden');
+                    return;
+                }
+
+                data.forEach(item => {
+                    const dataFormatada = new Date(item.criado_em).toLocaleString('pt-BR');
+                    const card = document.createElement('div');
+                    card.className = 'bg-stone-900 border border-stone-800 rounded-2xl p-5 shadow-lg';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between text-xs text-stone-400 mb-3 pb-2 border-b border-stone-800">
+                            <span class="font-mono text-amber-400 font-bold">#TICKET-${item.id}</span>
+                            <span>${dataFormatada}</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm mb-3">
+                            <div>
+                                <span class="text-stone-400 text-xs block">⚡ Bateria Social</span>
+                                <span class="text-white font-semibold">${item.energia}</span>
+                            </div>
+                            <div>
+                                <span class="text-stone-400 text-xs block">🍔 Estilo do Lanche</span>
+                                <span class="text-white font-semibold">${item.estilo}</span>
+                            </div>
+                            <div>
+                                <span class="text-stone-400 text-xs block">📍 Local Escolhido</span>
+                                <span class="text-white font-semibold">${item.local}</span>
+                            </div>
+                        </div>
+                        ${item.obs ? `
+                            <div class="bg-stone-950 border border-stone-800/80 rounded-xl p-3 text-xs text-amber-200">
+                                <strong class="text-stone-400 block mb-1">📝 Observações:</strong>
+                                ${item.obs}
+                            </div>
+                        ` : ''}
+                    `;
+                    lista.appendChild(card);
+                });
+            } catch (err) {
+                loading.textContent = 'Erro ao conectar no banco de dados. Verifique se o DATABASE_URL está configurado.';
+                loading.classList.remove('hidden');
+            }
+        }
+
+        carregarRespostas();
+    </script>
+</body>
+</html>
